@@ -4,12 +4,14 @@ class_name Wp
 extends Node
 
 @export var enabled: bool = true
+## Must be an Area node ([Area2D] or [Area3D]). You can assign multiple areas.
+## Reaching any single area marks all of them as reached.
 @export var wp_area: Array[Node] = []:
 	set(value):
 		wp_area = value
 		update_configuration_warnings()
+		
 signal _something_reach_point(who: Node, point: Wp)
-
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
