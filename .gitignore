@@ -1,20 +1,25 @@
-# 1. Ignorer tout le projet de test (project.godot, .godot/, scènes de test, etc.)
-/*
+# Godot 4.2+ specific ignores
+~*.dll
 
-# 2. Garder les fichiers indispensables du dépôt Git
-!/.gitignore
-!/README.md
-!/LICENSE
-!/LICENSE.md
+# Godot 4+ specific ignores
+.godot/
+.nomedia
 
-# 3. Autoriser le dossier addons, mais ignorer les autres plugins tiers éventuels
-!/addons/
-/addons/*
-
-# 4. Autoriser UNIQUEMENT votre addon et tout son contenu (sous-dossiers inclus)
-!/addons/way_point/
-
-# 5. Exclure les fichiers temporaires qui pourraient se glisser dans votre addon
-.DS_Store
-Thumbs.db
+# Godot-specific ignores
+.import/
+export.cfg
+export_credentials.cfg
 *.tmp
+
+# Imported translations (automatically generated from CSV files)
+*.translation
+
+# Mono-specific ignores
+.mono/
+data_*/
+mono_crash.*.json
+
+# Export outputs
+*.exe
+# Uncomment if your project does not version PCK files as runtime dependencies.
+# *.pck
