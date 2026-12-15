@@ -60,6 +60,10 @@ func _validate_property(property: Dictionary) -> void:
 
 func _enter_tree() -> void:
 	WayPointSignalSingleton.connect("_something_reach_point", _on_something_reach_point)
+	if Engine.is_editor_hint():
+		var selection := EditorInterface.get_selection()
+		if not selection.selection_changed.is_connected(_on_selection_changed):
+			selection.selection_changed.connect(_on_selection_changed)
 
 
 func _ready() -> void:
@@ -68,6 +72,10 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	WayPointSignalSingleton.disconnect("_something_reach_point", _on_something_reach_point)
+	if Engine.is_editor_hint():
+		var selection := EditorInterface.get_selection()
+		if selection.selection_changed.is_connected(_on_selection_changed):
+			selection.selection_changed.disconnect(_on_selection_changed)
 
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -256,3 +264,16 @@ func reset_reached() -> void:
 	for who in valid_node:
 		if who != null:
 			reset_player_progress(who)
+			
+# --------------------------------------------------
+# Selection of node
+# --------------------------------------------------
+# --------------------------------------------------
+# Selection of node
+# --------------------------------------------------
+func _on_selection_changed() -> void:
+	var selected_nodes := EditorInterface.get_selection().get_selected_nodes()
+	var is_selected := self in selected_nodes
+	for wp in wp_array:
+		if wp != null and is_instance_valid(wp):
+			wp.set_route_preview(is_selected)

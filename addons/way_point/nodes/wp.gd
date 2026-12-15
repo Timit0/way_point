@@ -10,14 +10,44 @@ extends Node
 	set(value):
 		wp_area = value
 		update_configuration_warnings()
-		
+		# Editor preview: rebuild if the list changed while circles are shown.
+		if Engine.is_editor_hint() and is_inside_tree() and not circles.is_empty():
+			remove_circles()
+			create_circles()
+
 signal _something_reach_point(who: Node, point: Wp)
+
+## Contains [WpCircle2D] (for Area2D) or [WpCircle3D] (for Area3D).
+var circles: Array[Node] = []
+
+# Editor preview: circles are visible while at least one of these is true.
+var _selected_self: bool = false
+var _selected_by_route: bool = false
+
+
+func _enter_tree() -> void:
+	if Engine.is_editor_hint():
+		var selection := EditorInterface.get_selection()
+		if not selection.selection_changed.is_connected(_on_selection_changed):
+			selection.selection_changed.connect(_on_selection_changed)
+
+
+func _exit_tree() -> void:
+	if Engine.is_editor_hint():
+		var selection := EditorInterface.get_selection()
+		if selection.selection_changed.is_connected(_on_selection_changed):
+			selection.selection_changed.disconnect(_on_selection_changed)
+		_selected_self = false
+		_selected_by_route = false
+		remove_circles()
+
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	for node in wp_area:
 		_connect_zone(node)
+
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings := PackedStringArray()
@@ -29,13 +59,15 @@ func _get_configuration_warnings() -> PackedStringArray:
 		elif not (node is Area2D or node is Area3D):
 			warnings.append("'%s' must be an Area2D or an Area3D." % node.name)
 	return warnings
-	
+
+
 func _on_entered(who: Node) -> void:
 	if not enabled:
 		return
 	WayPointSignalSingleton.emit_signal("_something_reach_point", who, self)
 	emit_signal("_something_reach_point", who, self)
-	
+
+
 func _connect_zone(node: Node) -> void:
 	if node is Area2D:
 		var area := node as Area2D
@@ -47,3 +79,52 @@ func _connect_zone(node: Node) -> void:
 		area.area_entered.connect(_on_entered)
 	else:
 		push_warning("Wp: '%s' is neither an Area2D nor an Area3D." % node)
+
+
+# ---------------------------------------------------------------------------
+# Editor preview (all the drawing logic lives in WpCircle2D / WpCircle3D)
+# ---------------------------------------------------------------------------
+
+func _on_selection_changed() -> void:
+	var selected_nodes := EditorInterface.get_selection().get_selected_nodes()
+	_selected_self = self in selected_nodes
+	_refresh_preview()
+
+
+## Called by [WpRoute] when the route is selected (true) or deselected (false).
+func set_route_preview(value: bool) -> void:
+	_selected_by_route = value
+	_refresh_preview()
+
+
+func _refresh_preview() -> void:
+	if not Engine.is_editor_hint() or not is_inside_tree():
+		return
+	if _selected_self or _selected_by_route:
+		if circles.is_empty():
+			create_circles()
+	else:
+		remove_circles()
+
+
+func create_circles() -> void:
+	for area in wp_area:
+		if area is Area2D:
+			var circle := WpCircle2D.new()
+			circle.name = "WpCircle2D"
+			add_child(circle)
+			circle.setup(area as Area2D)
+			circles.push_back(circle)
+		elif area is Area3D:
+			var circle := WpCircle3D.new()
+			circle.name = "WpCircle3D"
+			add_child(circle) # must be in the tree before setup (global position)
+			circle.setup(area as Area3D)
+			circles.push_back(circle)
+
+
+func remove_circles() -> void:
+	for circle in circles:
+		if is_instance_valid(circle):
+			circle.queue_free()
+	circles = []
