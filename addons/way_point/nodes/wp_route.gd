@@ -283,10 +283,10 @@ func reset_reached() -> void:
 # --------------------------------------------------
 # Selection of node
 # --------------------------------------------------
-# --------------------------------------------------
-# Selection of node
-# --------------------------------------------------
 func _on_selection_changed() -> void:
+	if not Engine.is_editor_hint():
+		return
+		
 	var selected_nodes := EditorInterface.get_selection().get_selected_nodes()
 	var is_selected := self in selected_nodes
 	var i: int = 0
