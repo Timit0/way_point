@@ -24,6 +24,9 @@ var circles: Array[Node] = []
 var _selected_self: bool = false
 var _selected_by_route: bool = false
 
+var _place_in_route = null
+var _label_font_size: int
+
 
 func _enter_tree() -> void:
 	if Engine.is_editor_hint():
@@ -92,20 +95,32 @@ func _on_selection_changed() -> void:
 
 
 ## Called by [WpRoute] when the route is selected (true) or deselected (false).
-func set_route_preview(value: bool) -> void:
+func set_route_preview(value: bool, place = null) -> void:
 	_selected_by_route = value
+	_place_in_route = place
 	_refresh_preview()
+	
+	
+func set_route_font_size(value: int):
+	_label_font_size = value
 
 
 func _refresh_preview() -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree():
 		return
-	if _selected_self or _selected_by_route:
+	if _selected_self:
+		remove_circles()
 		if circles.is_empty():
 			create_circles()
+	elif _selected_by_route:
+		remove_circles()
+		if circles.is_empty():
+			if _place_in_route != null:
+				create_circles_from_routes(_place_in_route)
+			else :
+				create_circles()
 	else:
 		remove_circles()
-
 
 func create_circles() -> void:
 	for area in wp_area:
@@ -121,6 +136,51 @@ func create_circles() -> void:
 			add_child(circle) # must be in the tree before setup (global position)
 			circle.setup(area as Area3D)
 			circles.push_back(circle)
+
+
+func create_circles_from_routes(place = null) -> void:
+	for area in wp_area:
+		if area is Area2D:
+			var circle := WpCircle2D.new()
+			circle.name = "WpCircle2D"
+			add_child(circle)
+			circle.setup(area as Area2D)
+
+			# Label container
+			var container := CenterContainer.new()
+			container.name = "WpLabelContainer"
+			container.size = Vector2(100, 100)
+
+			# Use the same global coordinates as WpCircle2D
+			container.position = circle.position - container.size / 2.0
+
+			container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+			# Label
+			var label := Label.new()
+			label.name = "WpLabel"
+			label.text = str(place)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+			# Text style
+			label.add_theme_color_override("font_color", Color.WHITE)
+			label.add_theme_color_override("font_outline_color", Color.BLACK)
+			label.add_theme_constant_override("outline_size", 4)
+			label.add_theme_font_size_override("font_size", _label_font_size)
+
+			container.add_child(label)
+			circle.add_child(container)
+
+			circles.push_back(circle)
+
+		elif area is Area3D:
+			var circle := WpCircle3D.new()
+			circle.name = "WpCircle3D"
+			add_child(circle)
+			circle.setup(area as Area3D)
+			circles.push_back(circle)
+
 
 
 func remove_circles() -> void:

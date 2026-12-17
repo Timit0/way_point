@@ -39,6 +39,18 @@ extends Node
 ## If [code]true[/code], reaching checkpoints in the wrong order cancels the lap.
 @export var reset_lap_if_wrong_order_reached: bool = false
 
+@export_category("Debug options")
+@export var show_number_in_cirle: bool = true:
+	set(value):
+		show_number_in_cirle = value
+		_on_selection_changed()
+		notify_property_list_changed()
+
+@export var label_font_size: int = 50:
+	set(value):
+		label_font_size = value
+		_on_selection_changed()
+
 # Each player has its own checkpoint progression.
 # reached_point[who] = { wp1: true, wp2: false, ... }
 var reached_point: Dictionary[Node, Dictionary] = {}
@@ -48,13 +60,14 @@ signal _somebody_valid_reach_point(who: Node, route: WpRoute, point: Wp)
 signal _lap_canceled(who: Node, route: WpRoute, at: Wp)
 signal _lap_done(who: Node, route: WpRoute)
 
-
 # --------------------------------------------------
 # Initialization
 # --------------------------------------------------
 
 func _validate_property(property: Dictionary) -> void:
 	if property.name == "reset_lap_if_wrong_order_reached" and not order_is_important:
+		property.usage = PROPERTY_USAGE_NO_EDITOR
+	if property.name == "label_font_size" and not show_number_in_cirle:
 		property.usage = PROPERTY_USAGE_NO_EDITOR
 
 
@@ -274,6 +287,12 @@ func reset_reached() -> void:
 func _on_selection_changed() -> void:
 	var selected_nodes := EditorInterface.get_selection().get_selected_nodes()
 	var is_selected := self in selected_nodes
+	var i: int = 0
 	for wp in wp_array:
 		if wp != null and is_instance_valid(wp):
-			wp.set_route_preview(is_selected)
+			i += 1
+			if show_number_in_cirle:
+				wp.set_route_font_size(label_font_size)
+				wp.set_route_preview(is_selected, i)
+			else :
+				wp.set_route_preview(is_selected)
