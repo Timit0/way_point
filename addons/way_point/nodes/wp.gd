@@ -179,7 +179,23 @@ func create_circles_from_routes(place = null) -> void:
 			circle.name = "WpCircle3D"
 			add_child(circle)
 			circle.setup(area as Area3D)
+
+			# 3D Label
+			var label := Label3D.new()
+			label.name = "WpLabel3D"
+			label.text = str(place)
+			label.font_size = _label_font_size
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			label.position = area.global_position
+
+			# Text style
+			label.modulate = Color.WHITE
+			label.outline_modulate = Color.BLACK
+			label.outline_size = 8
+
+			add_child(label)
 			circles.push_back(circle)
+			circles.push_back(label)
 
 
 

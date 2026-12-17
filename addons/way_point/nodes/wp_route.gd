@@ -40,13 +40,15 @@ extends Node
 @export var reset_lap_if_wrong_order_reached: bool = false
 
 @export_category("Debug options")
+## Show the [Wp] place in [WpRoute] (in the [Wp] [Array]).
 @export var show_number_in_cirle: bool = true:
 	set(value):
 		show_number_in_cirle = value
 		_on_selection_changed()
 		notify_property_list_changed()
 
-@export var label_font_size: int = 50:
+## Change the font of the nomber in the circle.
+@export_range(1, 1000, 1, "or_greater") var label_font_size: int = 50:
 	set(value):
 		label_font_size = value
 		_on_selection_changed()
