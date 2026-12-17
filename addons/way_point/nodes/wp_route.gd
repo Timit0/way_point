@@ -1,4 +1,3 @@
-
 @tool
 @icon("res://addons/way_point/icon/wp_route.svg")
 class_name WpRoute
@@ -11,9 +10,11 @@ extends Node
 ## Make sure to place them in the exact order of traversal inside the [Array].
 @export var wp_array: Array[Wp] = []:
 	set(value):
+		# Remove this route's preview from the old Wps only.
+		_clear_preview()
 		wp_array = value
 		update_configuration_warnings()
-		reset_reached()
+		_on_selection_changed()
 
 ## List of [Node]s allowed to trigger and receive updates from this route.
 ## Each node has its own independent progression.
@@ -91,6 +92,7 @@ func _exit_tree() -> void:
 		var selection := EditorInterface.get_selection()
 		if selection.selection_changed.is_connected(_on_selection_changed):
 			selection.selection_changed.disconnect(_on_selection_changed)
+		_clear_preview()
 
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -113,11 +115,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 func _get_player_progress(who: Node) -> Dictionary:
 	if not reached_point.has(who):
-		var progress: Dictionary = {}
-		for wp in wp_array:
-			if wp != null:
-				progress[wp] = false
-		reached_point[who] = progress
+		reset_player_progress(who)
 	return reached_point[who]
 
 
@@ -208,10 +206,8 @@ func _handle_unordered_point(who: Node, point: Wp) -> void:
 	progress[point] = true
 	# In loop mode, wait for the starting checkpoint to complete the lap.
 	if loop:
-		if index == 0:
-			if are_all_points_been_reached(progress):
-				complete_lap(who)
-			return
+		if index == 0 and are_all_points_been_reached(progress):
+			complete_lap(who)
 		return
 	# In non-loop mode, complete the lap when all checkpoints are reached.
 	if are_all_points_been_reached(progress):
@@ -236,9 +232,7 @@ func complete_lap(who: Node) -> void:
 
 
 func emit_lap_canceled(who: Node, point: Wp) -> void:
-	WayPointSignalSingleton.emit_signal(
-		"_lap_canceled", who, self, point
-	)
+	WayPointSignalSingleton.emit_signal("_lap_canceled", who, self, point)
 	emit_signal("_lap_canceled", who, self, point)
 
 
@@ -246,8 +240,8 @@ func emit_lap_canceled(who: Node, point: Wp) -> void:
 # Validation
 # --------------------------------------------------
 
-func are_all_points_been_reached(points: Dictionary) -> bool:
 
+func are_all_points_been_reached(points: Dictionary) -> bool:
 	for wp in wp_array:
 		if wp == null or not points.get(wp, false):
 			return false
@@ -256,7 +250,7 @@ func are_all_points_been_reached(points: Dictionary) -> bool:
 
 func are_point_reached_in_order(points: Dictionary) -> bool:
 	var found_unreached := false
-	
+
 	for wp in wp_array:
 		if wp == null:
 			continue
@@ -279,22 +273,54 @@ func reset_reached() -> void:
 	for who in valid_node:
 		if who != null:
 			reset_player_progress(who)
-			
+
+
 # --------------------------------------------------
-# Selection of node
+# Editor preview
 # --------------------------------------------------
+
+
 func _on_selection_changed() -> void:
 	if not Engine.is_editor_hint():
 		return
-		
+
 	var selected_nodes := EditorInterface.get_selection().get_selected_nodes()
 	var is_selected := self in selected_nodes
 	var i: int = 0
 	for wp in wp_array:
 		if wp != null and is_instance_valid(wp):
 			i += 1
-			if show_number_in_cirle:
-				wp.set_route_font_size(label_font_size)
-				wp.set_route_preview(is_selected, i)
-			else :
-				wp.set_route_preview(is_selected)
+			var place = i if show_number_in_cirle else null
+			wp.set_route_preview(self, is_selected, place, label_font_size)
+
+
+## Withdraws this route's preview request from all its Wps.
+func _clear_preview() -> void:
+	if not Engine.is_editor_hint():
+		return
+	for wp in wp_array:
+		if wp != null and is_instance_valid(wp):
+			wp.set_route_preview(self, false)
+
+
+# --------------------------------------------------
+# Func for user
+# --------------------------------------------------
+
+
+## Adds a node to the list of valid nodes.
+func add_valid_node(node: Node) -> void:
+	if node == null or valid_node.has(node):
+		return
+	valid_node.append(node)
+
+
+## Adds a waypoint to the route without resetting existing progress.
+func add_wp(wp: Wp) -> void:
+	if wp == null or wp_array.has(wp):
+		return
+
+	wp_array.append(wp)
+	# Add the new waypoint to each player's progression.
+	for who in reached_point:
+		reached_point[who][wp] = false
