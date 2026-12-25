@@ -8,7 +8,7 @@ public class WpRouteWrapper : IDisposable
 {
     private readonly Node _node;
 
-    public event Action<Node, Node>? LapDone;     // who, point
+    public event Action<Node, Node>? LapDone; // who, point
     public event Action<Node, Node>? LapCanceled; // who, point
     public event Action<Node, Node>? PointReached; // who, point
 

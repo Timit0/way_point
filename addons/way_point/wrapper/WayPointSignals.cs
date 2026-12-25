@@ -4,7 +4,7 @@ using Godot;
 namespace WayPoint;
 
 /// <summary>C# access to the WayPointSignalSingleton autoload signals.</summary>
-public static class WpSignals
+public static class WayPointSignals
 {
     private const string AutoloadName = "WayPointSignalSingleton";
 
@@ -29,7 +29,7 @@ public static class WpSignals
         _singleton = tree?.Root.GetNodeOrNull(AutoloadName);
         if (_singleton == null)
         {
-            GD.PushError($"WpSignals: autoload '{AutoloadName}' not found.");
+            GD.PushError($"WayPointSignals: autoload '{AutoloadName}' not found.");
             return;
         }
 
